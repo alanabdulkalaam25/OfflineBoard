@@ -6,3 +6,4 @@ downloads/
 *.log
 .DS_Store
 certs/
+OFFLINEBOARD_BUILD_PROMPT.md
