@@ -45,8 +45,16 @@ class Handler(SimpleHTTPRequestHandler):
         if "\\" in raw or "\x00" in raw or ".." in raw or "%2e" in raw.lower() or "%5c" in raw.lower():
             self.send_error(400, "Bad path")
             return None
-        candidate = os.path.realpath(os.path.join(self.root, raw.lstrip("/")))
-        if os.path.commonpath([candidate, self.root]) != self.root:
+        if raw.startswith("/tests/"):
+            candidate = os.path.realpath(os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), raw.lstrip("/")))
+            allowed_root=os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+            self.directory=os.path.join(allowed_root,"tests")
+            raw="/" + raw[len("/tests/"):]
+            self.path=raw
+        else:
+            candidate = os.path.realpath(os.path.join(self.root, raw.lstrip("/")))
+            allowed_root=self.root
+        if os.path.commonpath([candidate, allowed_root]) != allowed_root:
             self.send_error(403, "Forbidden")
             return None
         ext = os.path.splitext(candidate)[1].lower()
@@ -65,6 +73,31 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        raw=unquote(self.path.split("?",1)[0])
+        if raw.startswith("/app/"):
+            rel=raw[len("/app/"):]
+            candidate=os.path.realpath(os.path.join(self.root,rel))
+            if os.path.commonpath([candidate,self.root])!=self.root or ".." in raw or "\\" in raw:
+                self.send_error(403,"Forbidden");return
+            if not os.path.isfile(candidate):
+                self.send_error(404,"Not found");return
+            ext=os.path.splitext(candidate)[1].lower()
+            mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".json":"application/json"}.get(ext,"application/octet-stream")
+            data=open(candidate,"rb").read();self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data)
+            print(f'{self.address_string()} - "GET {raw}" 200 {len(data)}',flush=True);return
+        if raw.startswith("/tests/"):
+            repo=os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+            candidate=os.path.realpath(os.path.join(repo,raw.lstrip("/")))
+            if os.path.commonpath([candidate,repo])!=repo or ".." in raw or "\\" in raw:
+                self.send_error(403,"Forbidden");return
+            if not os.path.isfile(candidate):
+                self.send_error(404,"Not found");return
+            ext=os.path.splitext(candidate)[1].lower()
+            mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"}.get(ext,"application/octet-stream")
+            data=open(candidate,"rb").read()
+            self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data)
+            print(f'{self.address_string()} - "GET {raw}" 200 {len(data)}',flush=True)
+            return
         super().do_GET()
 
 def main():
