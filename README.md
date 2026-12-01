@@ -23,15 +23,15 @@ Open `http://127.0.0.1:8090`. Do not open `index.html` with `file://`: Service W
 
 ## Export format
 
-`OBRD` files contain a 38-byte header: `OBRD`, version 1, KDF 1, 600,000 iterations, 16-byte salt, and 12-byte IV. The remaining bytes are the AES-GCM ciphertext and 16-byte tag. The header is additional authenticated data. Plain JSON is available only behind an explicit "unencrypted" action and contains all board content in clear text.
+`OBRD` files contain a 38-byte header: `OBRD`, version 1, KDF 1, 600,000 iterations by default, 16-byte salt, and 12-byte IV. The remaining bytes are the AES-GCM ciphertext and 16-byte tag. The header is additional authenticated data. Imports reject PBKDF2 counts outside 600,000–1,000,000 before deriving a key. Plain JSON is available only behind an explicit "unencrypted" action and contains all board content in clear text.
 
 ## Evidence
 
 - Unit tests: `tests/run-tests.html`
 - Headless script: `scripts/smoke.ps1`
 - Optional e2e: `tests/e2e_pwa.py`
-- Server stopped/offline record: [docs/OFFLINE_PROOF.md](docs/OFFLINE_PROOF.md)
-- Conformance results: [docs/CONFORMANCE.md](docs/CONFORMANCE.md)
+- Server-stopped offline run and screenshot: [docs/OFFLINE_PROOF.md](docs/OFFLINE_PROOF.md), [offline screenshot](docs/screenshots/offline.png)
+- In-browser test and conformance results: [docs/CONFORMANCE.md](docs/CONFORMANCE.md)
 
 ## Design decisions
 
@@ -39,4 +39,4 @@ Boards store vector strokes rather than canvas bitmaps, preserving resolution in
 
 ## Limits
 
-Single-user, no sync or collaboration. PBKDF2 is used instead of Argon2id because Argon2 is not in WebCrypto and would require WASM. JavaScript cannot reliably zero memory. Windows/Edge is the tested environment; Safari was not tested.
+Single-user, no sync or collaboration. PBKDF2 is used instead of Argon2id because Argon2 is not in WebCrypto and would require WASM. JavaScript cannot reliably zero memory. Developed on Windows; the original UI screenshot was captured in Edge, while the 24-test browser run and server-stopped offline check used OpenCode's in-app Chromium. Safari was not tested.
