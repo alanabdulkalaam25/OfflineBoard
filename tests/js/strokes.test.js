@@ -1,0 +1,12 @@
+import "./history.test.js";
+import "./crypto.test.js";
+import "./storage.test.js";
+import {filterPoint,bounds,widthAt} from "../../app/js/strokes.js";
+const queue=[];const test=(n,f)=>queue.push([n,f]);const assert=(v,m="assertion failed")=>{if(!v)throw new Error(m)};
+test("point filtering drops close points",()=>{assert(!filterPoint([{x:0,y:0}],{x:1,y:0}))});
+test("point filtering accepts distant points",()=>{assert(filterPoint([{x:0,y:0}],{x:2,y:0}))});
+test("bounds from strokes",()=>{const b=bounds([{points:[{x:-2,y:4},{x:8,y:-3}]}]);assert(b.minX===-2&&b.maxX===8&&b.minY===-3&&b.maxY===4)});
+test("bounds empty strokes",()=>{assert(bounds([]).maxX===0)});
+test("pressure width ignores mouse pressure",()=>{assert(widthAt({width:10},1,"mouse")===10);assert(widthAt({width:10},1,"pen")===10)});
+test("empty stroke has no bounds",()=>{assert(bounds([{points:[]}]).maxX===0)});
+window.__testQueue=(window.__testQueue||[]).concat(queue);

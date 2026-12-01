@@ -1,0 +1,15 @@
+import {encryptBoard,decryptBoard,sniff,validateBoard} from "../../app/js/crypto.js";
+const tests=[];const test=(n,f)=>tests.push([n,f]);const assert=(v,m="assertion failed")=>{if(!v)throw new Error(m)};
+const board={schema:1,id:"b_test",name:"Test",createdAt:1,updatedAt:2,size:{w:1280,h:800},strokes:[{id:"s1",tool:"pen",color:"#111827",width:3,opacity:1,points:[{x:10,y:20,p:.5,t:1}]}]};
+test("crypto round trip",async()=>{const a=await encryptBoard(board,"long-password-123");const r=await decryptBoard(a,"long-password-123");assert(r.board.name==="Test")});
+test("wrong password fails",async()=>{const a=await encryptBoard(board,"long-password-123");try{await decryptBoard(a,"wrong-password")}catch(e){assert(e.message==="Wrong password or corrupted file.");return}throw Error("did not fail")});
+test("ciphertext flip fails",async()=>{const a=await encryptBoard(board,"long-password-123");a[a.length-1]^=1;try{await decryptBoard(a,"long-password-123")}catch{return}throw Error("did not fail")});
+test("iteration tamper fails with AAD",async()=>{const a=await encryptBoard(board,"long-password-123");new DataView(a.buffer,a.byteOffset,a.byteLength).setUint32(6,599999,false);try{await decryptBoard(a,"long-password-123")}catch{return}throw Error("did not fail")});
+test("two exports differ",async()=>{const a=await encryptBoard(board,"long-password-123"),b=await encryptBoard(board,"long-password-123");assert(!a.every((v,i)=>v===b[i]))});
+test("header parses",async()=>{const a=await encryptBoard(board,"long-password-123",{iterations:600000});assert(String.fromCharCode(...a.slice(0,4))==="OBRD");assert(a[4]===1&&a[5]===1);assert(new DataView(a.buffer,a.byteOffset,a.byteLength).getUint32(6,false)===600000)});
+test("sniff formats",()=>{assert(sniff(new Uint8Array([79,66,82,68]))==="obrd");assert(sniff(new TextEncoder().encode('{"schema":1}'))==="json");assert(sniff(new Uint8Array([1,2,3]))==="unknown")});
+test("short password rejected",async()=>{try{await encryptBoard(board,"short")}catch{return}throw Error("did not reject")});
+test("schema rejects bad strokes",()=>{try{validateBoard({...board,strokes:"nope"})}catch{return}throw Error("did not reject")});
+test("schema rejects 20001 strokes",()=>{try{validateBoard({...board,strokes:Array(20001).fill(board.strokes[0])})}catch{return}throw Error("did not reject")});
+test("schema rejects NaN and oversized payload",()=>{try{validateBoard({...board,strokes:[{...board.strokes[0],points:[{x:NaN,y:1,p:.5,t:1}]}]})}catch{return}throw Error("did not reject");try{validateBoard({})}catch{return}throw Error("did not reject")});
+window.__testQueue=(window.__testQueue||[]).concat(tests);

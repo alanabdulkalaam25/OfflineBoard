@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+*.py[cod]
+tests/tmp/
+downloads/
+*.log
+.DS_Store
+certs/
