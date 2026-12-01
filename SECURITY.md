@@ -10,7 +10,7 @@ CSP is the crypto defense. Script execution in the app origin would expose typed
 
 ## Cryptography
 
-Each export uses a 16-byte random salt, PBKDF2-HMAC-SHA256 with 600,000 iterations, and AES-256-GCM with a fresh 12-byte IV. GCM provides confidentiality and authenticity. A 128-bit tag is included. The 38-byte header is used as additional authenticated data, binding the magic, version, KDF, iteration count, salt, and IV. Changing parameters or ciphertext produces an authentication failure.
+Each export uses a 16-byte random salt, PBKDF2-HMAC-SHA256 with 600,000 iterations, and AES-256-GCM with a fresh 12-byte IV. GCM provides confidentiality and authenticity. A 128-bit tag is included. The 38-byte header is used as additional authenticated data, binding the magic, version, KDF, iteration count, salt, and IV. Imports accept only iteration counts from 600,000 to 1,000,000 and reject values outside that range before PBKDF2 runs, bounding attacker-controlled work. A supported-range header change or ciphertext modification fails authentication.
 
 An IV must never be reused with the same AES-GCM key. Random 12-byte IVs are generated with `crypto.getRandomValues` for every export. PBKDF2 at 600k iterations is the stdlib-only defensible choice in this WebCrypto app. Argon2id is stronger against GPU/ASIC attacks but needs WASM and additional supply-chain dependencies.
 

@@ -1,10 +1,11 @@
-import {encryptBoard,decryptBoard,sniff,validateBoard} from "../../app/js/crypto.js";
+import {encryptBoard,decryptBoard,sniff,validateBoard,parseHeader} from "../../app/js/crypto.js";
 const tests=[];const test=(n,f)=>tests.push([n,f]);const assert=(v,m="assertion failed")=>{if(!v)throw new Error(m)};
 const board={schema:1,id:"b_test",name:"Test",createdAt:1,updatedAt:2,size:{w:1280,h:800},strokes:[{id:"s1",tool:"pen",color:"#111827",width:3,opacity:1,points:[{x:10,y:20,p:.5,t:1}]}]};
 test("crypto round trip",async()=>{const a=await encryptBoard(board,"long-password-123");const r=await decryptBoard(a,"long-password-123");assert(r.board.name==="Test")});
 test("wrong password fails",async()=>{const a=await encryptBoard(board,"long-password-123");try{await decryptBoard(a,"wrong-password")}catch(e){assert(e.message==="Wrong password or corrupted file.");return}throw Error("did not fail")});
 test("ciphertext flip fails",async()=>{const a=await encryptBoard(board,"long-password-123");a[a.length-1]^=1;try{await decryptBoard(a,"long-password-123")}catch{return}throw Error("did not fail")});
-test("iteration tamper fails with AAD",async()=>{const a=await encryptBoard(board,"long-password-123");new DataView(a.buffer,a.byteOffset,a.byteLength).setUint32(6,599999,false);try{await decryptBoard(a,"long-password-123")}catch{return}throw Error("did not fail")});
+test("supported iteration tamper fails with AAD",async()=>{const a=await encryptBoard(board,"long-password-123");new DataView(a.buffer,a.byteOffset,a.byteLength).setUint32(6,600001,false);try{await decryptBoard(a,"long-password-123")}catch(e){assert(e.message==="Wrong password or corrupted file.");return}throw Error("did not fail")});
+test("excessive iteration count rejected before key derivation",async()=>{const a=await encryptBoard(board,"long-password-123");new DataView(a.buffer,a.byteOffset,a.byteLength).setUint32(6,0xffffffff,false);try{parseHeader(a)}catch(e){assert(e.message==="Wrong password or corrupted file.");return}throw Error("did not reject excessive iterations")});
 test("two exports differ",async()=>{const a=await encryptBoard(board,"long-password-123"),b=await encryptBoard(board,"long-password-123");assert(!a.every((v,i)=>v===b[i]))});
 test("header parses",async()=>{const a=await encryptBoard(board,"long-password-123",{iterations:600000});assert(String.fromCharCode(...a.slice(0,4))==="OBRD");assert(a[4]===1&&a[5]===1);assert(new DataView(a.buffer,a.byteOffset,a.byteLength).getUint32(6,false)===600000)});
 test("sniff formats",()=>{assert(sniff(new Uint8Array([79,66,82,68]))==="obrd");assert(sniff(new TextEncoder().encode('{"schema":1}'))==="json");assert(sniff(new Uint8Array([1,2,3]))==="unknown")});
