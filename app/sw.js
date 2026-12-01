@@ -1,4 +1,4 @@
-const CACHE="offlineboard-v1";
+const CACHE="offlineboard-v2";
 const SHELL=["./","./index.html","./offline.html","./styles/app.css","./js/main.js","./js/board.js","./js/strokes.js","./js/history.js","./js/storage.js","./js/autosave.js","./js/crypto.js","./js/transfer.js","./js/prefs.js","./js/ui.js","./js/guard.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png"];
 
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));

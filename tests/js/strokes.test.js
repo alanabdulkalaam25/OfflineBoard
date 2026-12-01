@@ -1,5 +1,6 @@
 import "./history.test.js";
 import "./crypto.test.js";
+import "./board.test.js";
 import "./storage.test.js";
 import {filterPoint,bounds,widthAt} from "../../app/js/strokes.js";
 const queue=[];const test=(n,f)=>queue.push([n,f]);const assert=(v,m="assertion failed")=>{if(!v)throw new Error(m)};
